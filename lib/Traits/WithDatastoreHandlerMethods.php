@@ -459,7 +459,12 @@ trait WithDatastoreHandlerMethods
         return $results;
     }
 
-    /** Return each hydrated model under the index of its source row. */
+    /**
+     * Return each hydrated model under the index of its source row.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @return array<int, DataModel>
+     */
     protected function hydrateCollectionItems(array $rows): array
     {
         // A custom hydrator may compact its results after rejecting a row.
@@ -473,17 +478,23 @@ trait WithDatastoreHandlerMethods
         return $models;
     }
 
-    /** Additional read scope for the second, full-row query. */
+    /**
+     * Additional read scope for the second, full-row query.
+     *
+     * @return array<int, array{type?: string, groupType?: string, clauses: array<int, array{column: string, operator: string, value: mixed}>}>
+     */
     protected function collectionReadConditions(): array
     {
         return [];
     }
 
+    /** @param array<string, int|string> $id */
     protected function unresolvedCollectionItem(array $id): void
     {
         throw new RecordNotFoundException('Record disappeared while reading the collection.');
     }
 
+    /** @param array<string, int|string> $identity */
     private function collectionIdentityKey(array $identity): string
     {
         ksort($identity);

@@ -21,6 +21,7 @@ require_once __DIR__ . '/WithDatastoreHandlerMethodsTest.php';
 
 final class CollectionCacheReadTest extends TestCase
 {
+    /** @return array<string, array{int, bool, int}> */
     public function collectionStates(): array
     {
         return [
@@ -87,9 +88,13 @@ final class CollectionCacheReadTest extends TestCase
                 self::assertSame(['*'], $query->fields);
                 self::assertSame(0, $query->pageOffset);
                 $missing = array_values(array_filter($records, static fn(array $row) => $row['position'] > $warmCount));
+                $clause = $query->clause;
+                if (!$clause instanceof CollectionClauseBuilder) {
+                    self::fail('The full-row query must restrict the collection to its missing identities.');
+                }
                 self::assertEqualsCanonicalizing(array_map(static fn(array $row) =>
                     ['tenant' => $row['tenant'], 'id' => $row['id']], $missing
-                ), $query->clause->missingIds);
+                ), $clause->missingIds);
                 // An IN query can return missing rows in a different order from the identity query.
                 return array_reverse($missing);
             });
@@ -128,6 +133,7 @@ interface CollectionReadPolicy extends CachePolicy, DisablesCacheReads
 
 final class CollectionDatastoreHandler extends DummyDatastoreHandler
 {
+    /** @return array{modelKey: string} */
     protected function getCacheContextForItem(array $identities): array
     {
         return ['modelKey' => $identities['tenant'] . '/' . $identities['id']];
@@ -149,6 +155,7 @@ final class CollectionRecord implements DataModel
 
 final class CollectionQueryBuilder extends DummyQueryBuilder
 {
+    /** @var array<array-key, string> */
     public array $fields = [];
     public int $pageOffset = 0;
     public ?ClauseBuilder $clause = null;
@@ -182,6 +189,7 @@ final class CollectionQueryBuilder extends DummyQueryBuilder
 
 final class CollectionClauseBuilder extends DummyClauseBuilder
 {
+    /** @var array<mixed> */
     public array $missingIds = [];
 
     public function andWhere($field, string $operator, ...$values)
