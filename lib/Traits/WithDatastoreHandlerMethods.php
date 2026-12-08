@@ -462,7 +462,15 @@ trait WithDatastoreHandlerMethods
     /** Return each hydrated model under the index of its source row. */
     protected function hydrateCollectionItems(array $rows): array
     {
-        return $this->hydrateItems($rows);
+        // A custom hydrator may compact its results after rejecting a row.
+        // Keep the source index even when its public batch method reindexes.
+        $models = [];
+        foreach ($rows as $index => $row) {
+            foreach ($this->hydrateItems([$row]) as $model) {
+                $models[$index] = $model;
+            }
+        }
+        return $models;
     }
 
     /** Additional read scope for the second, full-row query. */
