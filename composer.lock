@@ -4,24 +4,25 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2fb4b17e17d8c0337f2e3e27e44f5549",
+    "content-hash": "a4145cc01dd7b0d6ddea1388486e7f7e",
     "packages": [
         {
             "name": "phpnomad/cache",
-            "version": "1.0.2",
+            "version": "dev-perf/batch-model-cache",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpnomad/cache.git",
-                "reference": "5304a5cc0444e7ee3171b9dad43ee2d563e40a09"
+                "reference": "556154f6461fa5e592b72bcceb54d25a385d9e54"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpnomad/cache/zipball/5304a5cc0444e7ee3171b9dad43ee2d563e40a09",
-                "reference": "5304a5cc0444e7ee3171b9dad43ee2d563e40a09",
+                "url": "https://api.github.com/repos/phpnomad/cache/zipball/556154f6461fa5e592b72bcceb54d25a385d9e54",
+                "reference": "556154f6461fa5e592b72bcceb54d25a385d9e54",
                 "shasum": ""
             },
             "require": {
                 "phpnomad/enum-polyfill": "^1.0",
+                "phpnomad/event": "^1.0",
                 "phpnomad/logger": "^1.0",
                 "phpnomad/utils": "^1.0"
             },
@@ -34,7 +35,17 @@
                     "PHPNomad\\Cache\\": "lib/"
                 }
             },
+            "autoload-dev": {
+                "psr-4": {
+                    "PHPNomad\\Cache\\Tests\\": "tests/"
+                }
+            },
             "notification-url": "https://packagist.org/downloads/",
+            "scripts": {
+                "php-cs-fixer": [
+                    "php-cs-fixer fix"
+                ]
+            },
             "license": [
                 "MIT"
             ],
@@ -46,10 +57,8 @@
             ],
             "homepage": "https://github.com/phpnomad/core",
             "support": {
-                "issues": "https://github.com/phpnomad/cache/issues",
-                "source": "https://github.com/phpnomad/cache/tree/1.0.2"
-            },
-            "time": "2025-01-15T11:37:08+00:00"
+                "issues": "https://github.com/phpnomad/cache/issues"
+            }
         },
         {
             "name": "phpnomad/datastore",
@@ -133,6 +142,46 @@
                 "source": "https://github.com/phpnomad/enum-polyfill/tree/1.0.1"
             },
             "time": "2025-01-13T11:51:33+00:00"
+        },
+        {
+            "name": "phpnomad/event",
+            "version": "1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/phpnomad/event.git",
+                "reference": "b418d8fc90af18b7cb37e118795f9dd92ffeb538"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/phpnomad/event/zipball/b418d8fc90af18b7cb37e118795f9dd92ffeb538",
+                "reference": "b418d8fc90af18b7cb37e118795f9dd92ffeb538",
+                "shasum": ""
+            },
+            "require-dev": {
+                "phpnomad/tests": "^0.1.0 || ^0.3.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "PHPNomad\\Events\\": "lib/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Alex Standiford",
+                    "email": "alex@standiford.us"
+                }
+            ],
+            "homepage": "https://github.com/phpnomad/core",
+            "support": {
+                "issues": "https://github.com/phpnomad/event/issues",
+                "source": "https://github.com/phpnomad/event/tree/1.0.1"
+            },
+            "time": "2026-06-12T10:56:48+00:00"
         },
         {
             "name": "phpnomad/logger",
@@ -1199,46 +1248,6 @@
                 "source": "https://github.com/phar-io/version/tree/3.2.1"
             },
             "time": "2022-02-21T01:04:05+00:00"
-        },
-        {
-            "name": "phpnomad/event",
-            "version": "1.0.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/phpnomad/event.git",
-                "reference": "b418d8fc90af18b7cb37e118795f9dd92ffeb538"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/phpnomad/event/zipball/b418d8fc90af18b7cb37e118795f9dd92ffeb538",
-                "reference": "b418d8fc90af18b7cb37e118795f9dd92ffeb538",
-                "shasum": ""
-            },
-            "require-dev": {
-                "phpnomad/tests": "^0.1.0 || ^0.3.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "PHPNomad\\Events\\": "lib/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Alex Standiford",
-                    "email": "alex@standiford.us"
-                }
-            ],
-            "homepage": "https://github.com/phpnomad/core",
-            "support": {
-                "issues": "https://github.com/phpnomad/event/issues",
-                "source": "https://github.com/phpnomad/event/tree/1.0.1"
-            },
-            "time": "2026-06-12T10:56:48+00:00"
         },
         {
             "name": "phpnomad/tests",
@@ -4843,12 +4852,21 @@
             "time": "2024-03-03T12:36:25+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "phpnomad/cache",
+            "version": "dev-perf/batch-model-cache",
+            "alias": "1.1.0",
+            "alias_normalized": "1.1.0.0"
+        }
+    ],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "phpnomad/cache": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {},
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
