@@ -69,6 +69,11 @@ trait WithDatastoreHandlerMethods
     public function where(array $conditions, ?int $limit = null, ?int $offset = null, ?string $orderBy = null, string $order = 'ASC'): array
     {
         try {
+            if ($this->serviceProvider->cacheableService->readsDisabled()) {
+                $this->initiateQuery($limit, $offset, $orderBy, $order, ['*'])->buildConditions($conditions);
+                return array_values($this->hydrateItems($this->serviceProvider->queryStrategy->query($this->serviceProvider->queryBuilder)));
+            }
+
             $this->initiateQuery($limit, $offset, $orderBy, $order)->buildConditions($conditions);
             $ids = $this->serviceProvider->queryStrategy->query($this->serviceProvider->queryBuilder);
 
@@ -407,28 +412,74 @@ trait WithDatastoreHandlerMethods
      */
     protected function getModels(array $ids): array
     {
-        // Filter out the items that are currently in the cache.
-        $idsToQuery = Arr::filter(
-            $ids,
-            fn(array $ids) => !$this->serviceProvider->cacheableService->exists($this->getCacheContextForItem($ids))
-        );
-
-        if (!empty($idsToQuery)) {
-            $clauseBuilder = (clone $this->serviceProvider->clauseBuilder)->reset()->useTable($this->table);
-            // Get the things that aren't in the cache.
-            $data = $this->serviceProvider->queryStrategy->query(
-                $this->serviceProvider->queryBuilder
-                    ->from($this->table)
-                    ->select('*')
-                    ->where($clauseBuilder->andWhere($this->table->getFieldsForIdentity(), 'IN', ...$idsToQuery))
-            );
-
-            // Cache those items.
-            $this->cacheItems($this->hydrateItems($data));
+        $order = [];
+        $contexts = [];
+        $identities = [];
+        foreach ($ids as $index => $id) {
+            $context = $this->getCacheContextForItem($id);
+            $key = $this->collectionIdentityKey($id);
+            $order[$index] = $key;
+            $contexts[$key] = $context;
+            $identities[$key] = $id;
         }
 
-        // Now, use the cache to get all the posts in the proper order.
-        return Arr::map($ids, fn(array $id) => $this->findFromCompound($id));
+        $cache = $this->serviceProvider->cacheableService;
+        $models = $cache->getMultiple(Operation::Read, $contexts);
+        $missing = array_diff_key($identities, $models);
+        if ($missing) {
+            // Start a new query: the original page's limit and offset apply only to the ID list.
+            $this->initiateQuery(null, null, null, 'ASC', ['*'])->buildConditions($this->collectionReadConditions());
+            $fields = $this->table->getFieldsForIdentity();
+            $clause = $this->serviceProvider->clauseBuilder->andWhere($fields, 'IN', ...array_values($missing));
+            try {
+                $rows = $this->serviceProvider->queryStrategy->query($this->serviceProvider->queryBuilder->where($clause));
+            } catch (RecordNotFoundException $e) {
+                $rows = [];
+            }
+
+            $fresh = [];
+            $identityFields = array_flip($fields);
+            // Preserve row indexes during hydration so skipped models keep their own table keys.
+            foreach ($this->hydrateCollectionItems($rows) as $index => $model) {
+                $identity = array_intersect_key($rows[$index], $identityFields);
+                $fresh[$this->collectionIdentityKey($identity)] = $model;
+            }
+            $cache->setMultiple(Operation::Read, $contexts, array_intersect_key($fresh, $missing));
+            $models += $fresh;
+        }
+
+        $results = [];
+        foreach ($order as $index => $key) {
+            if (!array_key_exists($key, $models)) {
+                $this->unresolvedCollectionItem($ids[$index]);
+                continue;
+            }
+            $results[$index] = $models[$key];
+        }
+        return $results;
+    }
+
+    /** Return each hydrated model under the index of its source row. */
+    protected function hydrateCollectionItems(array $rows): array
+    {
+        return $this->hydrateItems($rows);
+    }
+
+    /** Additional read scope for the second, full-row query. */
+    protected function collectionReadConditions(): array
+    {
+        return [];
+    }
+
+    protected function unresolvedCollectionItem(array $id): void
+    {
+        throw new RecordNotFoundException('Record disappeared while reading the collection.');
+    }
+
+    private function collectionIdentityKey(array $identity): string
+    {
+        ksort($identity);
+        return serialize(array_map('strval', $identity));
     }
 
     /**
