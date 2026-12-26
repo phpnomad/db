@@ -46,8 +46,8 @@ final class JunctionSchemaContractTest extends TestCase
         self::assertSame('distributorId', $junction->getRightColumnName());
         self::assertSame(['programExternalKey', 'distributorId'], $junction->getFieldsForIdentity());
         self::assertSame([
-            ['programExternalKey', 'BIGINT'], ['distributorId', 'BIGINT'],
-        ], array_map(static fn (Column $column): array => [$column->getName(), $column->getType()], $junction->getColumns()));
+            ['programExternalKey', 'BIGINT', ['NOT NULL']], ['distributorId', 'BIGINT', ['NOT NULL']],
+        ], array_map(static fn (Column $column): array => [$column->getName(), $column->getType(), $column->getAttributes()], $junction->getColumns()));
         self::assertSame([
             ['PRIMARY KEY', ['distributorId', 'programExternalKey'], []],
             ['FOREIGN KEY', ['programExternalKey'], ['REFERENCES global_local_programs(externalKey)']],
