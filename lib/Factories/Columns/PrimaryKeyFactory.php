@@ -9,6 +9,6 @@ class PrimaryKeyFactory implements CanConvertToColumn
 {
     public function toColumn(): Column
     {
-        return new Column('id','BIGINT',null,'AUTO_INCREMENT','PRIMARY KEY');
+        return new Column('id', 'BIGINT', null, 'NOT NULL', 'AUTO_INCREMENT', 'PRIMARY KEY');
     }
 }
