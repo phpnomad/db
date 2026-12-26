@@ -163,8 +163,8 @@ abstract class JunctionTable extends Table
     public function getColumns(): array
     {
         return [
-            new Column($this->getLeftColumnName(), 'BIGINT'),
-            new Column($this->getRightColumnName(), 'BIGINT')
+            new Column($this->getLeftColumnName(), 'BIGINT', null, 'NOT NULL'),
+            new Column($this->getRightColumnName(), 'BIGINT', null, 'NOT NULL')
         ];
     }
 
