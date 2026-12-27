@@ -52,6 +52,41 @@ class OperationCacheableService extends CacheableService
         return $value;
     }
 
+    /** @inheritDoc */
+    public function getMultiple(string $operation, array $contexts): array
+    {
+        if ($this->readsDisabled()) {
+            return [];
+        }
+
+        $hits = [];
+        foreach ($contexts as $index => $context) {
+            if (!$this->cachePolicy->shouldCache($operation, $context)) {
+                continue;
+            }
+            $key = $this->cachePolicy->getCacheKey($context);
+            if (array_key_exists($key, $this->items)) {
+                $hits[$index] = $this->items[$key];
+            }
+        }
+        return $hits;
+    }
+
+    /** @inheritDoc */
+    public function setMultiple(string $operation, array $contexts, array $values): void
+    {
+        if ($this->readsDisabled()) {
+            return;
+        }
+
+        foreach ($values as $index => $value) {
+            $context = $contexts[$index];
+            if ($this->cachePolicy->shouldCache($operation, $context)) {
+                $this->set($context, $value);
+            }
+        }
+    }
+
     /** @param array<string, mixed> $context */
     public function get(array $context): mixed
     {

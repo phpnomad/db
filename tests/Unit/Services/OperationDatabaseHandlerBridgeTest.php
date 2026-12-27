@@ -4,6 +4,7 @@ namespace PHPNomad\Database\Tests\Unit\Services;
 
 use Closure;
 use InvalidArgumentException;
+use PHPNomad\Cache\Interfaces\BulkCacheStrategy;
 use PHPNomad\Cache\Interfaces\CachePolicy;
 use PHPNomad\Cache\Interfaces\CacheStrategy;
 use PHPNomad\Cache\Services\CacheableService;
@@ -120,6 +121,54 @@ class OperationDatabaseHandlerBridgeTest extends TestCase
                 throw new \RuntimeException('rollback');
             }
         );
+    }
+
+    public function testBatchReadsAndWritesStayLocalAndRollbackDiscardsAllEntries(): void
+    {
+        $shared = $this->createMock(BulkCacheStrategy::class);
+        foreach (['get', 'exists', 'set', 'getMultiple', 'setMultiple', 'delete'] as $method) {
+            $shared->expects(self::never())->method($method);
+        }
+        $events = $this->createMock(EventStrategy::class);
+        $policy = $this->createMock(CachePolicy::class);
+        $policy->method('getCacheKey')->willReturnCallback(static fn(array $context): string => serialize($context));
+        $policy->method('shouldCache')->willReturnCallback(
+            static fn(string $operation, array $context): bool => $context['id'] !== 3
+        );
+        $cache = new OperationCacheableService(new CacheableService($events, $shared, $policy));
+        $contexts = [4 => ['id' => 1], 9 => ['id' => 2], 23 => ['id' => 3]];
+
+        self::assertSame([], $cache->getMultiple('read', $contexts));
+        $cache->setMultiple('read', $contexts, [9 => false, 4 => null, 23 => 'excluded']);
+        self::assertSame([4 => null, 9 => false], $cache->getMultiple('read', $contexts));
+        self::assertFalse($cache->exists(['id' => 3]));
+        $cache->set(['id' => 3], 'explicit write');
+        self::assertSame([], $cache->getMultiple('read', [23 => ['id' => 3]]));
+
+        $cache->discard();
+        self::assertSame([], $cache->getMultiple('read', $contexts));
+        self::assertSame([], $cache->publishInvalidations());
+    }
+
+    public function testBatchFillPublishesOnlyOneInvalidationPerKeyAfterCommit(): void
+    {
+        $shared = $this->createMock(BulkCacheStrategy::class);
+        foreach (['get', 'exists', 'set', 'getMultiple', 'setMultiple'] as $method) {
+            $shared->expects(self::never())->method($method);
+        }
+
+        $committed = false;
+        $shared->expects(self::once())->method('delete')->with(serialize(['id' => 7]))
+            ->willReturnCallback(static function () use (&$committed): void {
+                self::assertTrue($committed);
+            });
+        $cache = new OperationCacheableService($this->cacheable($this->createMock(EventStrategy::class), $shared));
+        $contexts = ['a' => ['id' => 7], 'b' => ['id' => 7]];
+        $cache->setMultiple('read', $contexts, ['a' => 'old', 'b' => 'fresh']);
+        self::assertSame(['a' => 'fresh', 'b' => 'fresh'], $cache->getMultiple('read', $contexts));
+        $committed = true;
+        self::assertSame([], $cache->publishInvalidations());
+        self::assertSame([], $cache->publishInvalidations());
     }
 
     public function testHandlerFromAnotherParticipantIsRejectedBeforeCoordination(): void

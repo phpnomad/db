@@ -26,7 +26,7 @@
     ],
     "require": {
         "phpnomad/utils": "^1.0",
-        "phpnomad/cache": "^1.0",
+        "phpnomad/cache": "dev-perf/batch-model-cache#556154f6461fa5e592b72bcceb54d25a385d9e54 as 1.1.0",
         "phpnomad/datastore": "^2.0",
         "phpnomad/singleton": "^1.0",
         "phpnomad/logger": "^1.0"
